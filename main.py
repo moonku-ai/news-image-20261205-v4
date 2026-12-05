@@ -25,9 +25,17 @@ def main() -> int:
     dst = os.path.join(out_dir, "entry.png")
     with open(src, "rb") as fh:
         head = fh.read(8)
+        ihdr = fh.read(25)
     if head != PNG_MAGIC:
         print("entry.png is not a PNG", file=sys.stderr)
         return 1
+    if len(ihdr) == 25 and ihdr[4:8] == b"IHDR":
+        width = int.from_bytes(ihdr[8:12], "big")
+        height = int.from_bytes(ihdr[12:16], "big")
+        if width > 1024 or height > 1024:
+            print("entry.png over 1024x1024: %dx%d" % (width, height),
+                  file=sys.stderr)
+            return 1
     shutil.copyfile(src, dst)
     size = os.path.getsize(dst)
     if size > 1048576:
